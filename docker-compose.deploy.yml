@@ -51,9 +51,9 @@ services:
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
       SESSION_SECRET: ${SESSION_SECRET:?SESSION_SECRET is required}
 
-      # config/stripe.js throws at require-time when this is unset, so the
-      # container will not even boot without it.
-      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:?STRIPE_SECRET_KEY is required}
+      # Optional: checkout is disabled until set. config/stripe.js logs a warning
+      # and returns a stub client when this is unset.
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
       STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
 
       CLIENT_URL: ${CLIENT_URL:?CLIENT_URL is required}
