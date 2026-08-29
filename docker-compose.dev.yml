@@ -2,6 +2,7 @@ services:
   mongo:
     image: mongo:7.0
     container_name: mongo
+    restart: unless-stopped
     ports:
       - "27017:27017"
     volumes:
@@ -10,17 +11,16 @@ services:
       - MONGO_INITDB_ROOT_USERNAME=root
       - MONGO_INITDB_ROOT_PASSWORD=password
       - MONGO_INITDB_DATABASE=ecom-autoparts
-    # healthcheck temporarily disabled for local dev to avoid startup hangs
-    # healthcheck:
-    #  test: ["CMD-SHELL", "mongosh --quiet --username $$MONGO_INITDB_ROOT_USERNAME --password $$MONGO_INITDB_ROOT_PASSWORD --authenticationDatabase admin --eval \"db.adminCommand('ping').ok\" | grep 1"]
-    #  interval: 10s
-    #  timeout: 5s
-    #  retries: 5
-    #  start_period: 30s
+    healthcheck:
+      test: [ "CMD-SHELL", "mongosh --quiet --username $$MONGO_INITDB_ROOT_USERNAME --password $$MONGO_INITDB_ROOT_PASSWORD --authenticationDatabase admin --eval \"db.adminCommand('ping').ok\" | grep 1" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
 
   server:
     build: ./server
-    command: sh -c "npm ci --include=prod && npm start"
+    command: npm run dev
     restart: unless-stopped
     ports:
       - "5000:5000"
@@ -29,6 +29,7 @@ services:
     environment:
       - PORT=5000
       - NODE_ENV=development
+      - CHOKIDAR_USEPOLLING=true
       - STRIPE_SECRET_KEY=${STRIPE_SECRET_KEY}
       - STRIPE_WEBHOOK_SECRET=${STRIPE_WEBHOOK_SECRET}
       - MONGO_IP=mongo
@@ -39,22 +40,22 @@ services:
       - CLIENT_URL=${CLIENT_URL:-http://localhost:3000}
     volumes:
       - ./server:/app
-      - /app/node_modules
+      - server_node_modules:/app/node_modules
     depends_on:
       mongo:
-        condition: service_started
+        condition: service_healthy
 
   client:
     build: ./client
+    restart: unless-stopped
     ports:
       - "3000:3000"
     volumes:
       - ./client:/app
-      - /app/node_modules
+      - client_node_modules:/app/node_modules
     environment:
       - NODE_OPTIONS=--max-old-space-size=2048
-      - CHOKIDAR_USEPOLLING=true
-      - VITE_USE_POLLING=false
+      - VITE_USE_POLLING=true
       - VITE_PROXY_TARGET=http://server:5000
       - VITE_STRIPE_PUBLISHABLE_KEY=${VITE_STRIPE_PUBLISHABLE_KEY}
     command: sh -c "npm run dev -- --host 0.0.0.0 --strictPort"
@@ -63,3 +64,5 @@ services:
 
 volumes:
   mongodb_data:
+  server_node_modules:
+  client_node_modules:
