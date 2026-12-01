@@ -400,6 +400,7 @@ exports.registerStart = async (req, res) => {
     const hashedPassword = await bcrypt.hash(password, salt);
 
     const otp = generateOtp();
+    console.log(`Generated OTP for ${normalizedEmail}: ${otp}`);
     const otpHash = crypto.createHash('sha256').update(otp).digest('hex');
     const now = new Date();
 
