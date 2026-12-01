@@ -384,12 +384,12 @@ const Navbar: React.FC = () => {
                     </Link>
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem asChild>
+                  {/* <DropdownMenuItem asChild>
                     <Link to="/auth/admin" className="flex items-center gap-2 text-muted-foreground">
                       <Shield className="h-4 w-4" />
                       Admin Portal
                     </Link>
-                  </DropdownMenuItem>
+                  </DropdownMenuItem> */}
                 </>
               )}
             </DropdownMenuContent>
@@ -475,10 +475,10 @@ const Navbar: React.FC = () => {
                       <Store className="h-5 w-5" />
                       Seller Portal
                     </Link>
-                    <Link to="/auth/admin" className="text-lg font-medium transition-colors hover:text-primary text-muted-foreground flex items-center gap-2">
+                    {/* <Link to="/auth/admin" className="text-lg font-medium transition-colors hover:text-primary text-muted-foreground flex items-center gap-2">
                       <Shield className="h-5 w-5" />
                       Admin Portal
-                    </Link>
+                    </Link> */}
                   </>
                 )}
               </nav>

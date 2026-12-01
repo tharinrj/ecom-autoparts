@@ -23,7 +23,13 @@ const endpoint = process.env.R2_ENDPOINT
 // The custom domain in front of the bucket (media.example.com). Public object
 // URLs are built from this - never from the endpoint above, which requires
 // signed requests. Trailing slash trimmed so `${publicUrl}/${key}` is safe.
-const publicUrl = (process.env.R2_PUBLIC_URL || '').replace(/\/+$/, '');
+const rawPublicUrl = (process.env.R2_PUBLIC_URL || '').replace(/\/+$/, '');
+// Ensure the URL always has a protocol so publicUrlFor() builds absolute URLs.
+// If someone sets R2_PUBLIC_URL=media.example.com (no scheme) the resulting
+// image URLs would be relative and break when rendered from a different path.
+const publicUrl = rawPublicUrl && !/^https?:\/\//i.test(rawPublicUrl)
+  ? `https://${rawPublicUrl}`
+  : rawPublicUrl;
 
 const isR2Configured = Boolean(endpoint && accessKeyId && secretAccessKey && bucket);
 

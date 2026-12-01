@@ -21,7 +21,7 @@ const iconMap: Record<string, React.ElementType> = {
 
 const Index: React.FC = () => {
   useSeo({
-    title: 'AutoMatrix | Genuine & Performance Auto Parts Marketplace Sri Lanka',
+    title: 'AutoMatrix | Your Trusted Auto Parts Marketplace',
     description:
       'Shop genuine and performance auto parts from verified Sri Lankan sellers. Filter by your exact make, model and year, compare prices in LKR and get island-wide delivery.',
     path: '/',

@@ -58,6 +58,20 @@ function mapCompatibleVehicleModels(models) {
   });
 }
 
+// Image URLs stored without a protocol (e.g. "media.example.com/products/img.png")
+// break when the browser resolves them as relative paths. This normaliser ensures
+// every URL returned by the API is absolute.
+const normalizeImageUrl = (url) => {
+  if (!url || typeof url !== 'string') return '';
+  const trimmed = url.trim();
+  if (!trimmed) return '';
+  // Already absolute or a local path (/uploads/..., /placeholder.svg, etc.)
+  if (/^https?:\/\//i.test(trimmed) || trimmed.startsWith('/')) return trimmed;
+  // Looks like a bare hostname (contains a dot before the first slash) – add protocol
+  if (/^[A-Za-z0-9][A-Za-z0-9.-]*\.[A-Za-z]{2,}(\/|$)/.test(trimmed)) return `https://${trimmed}`;
+  return trimmed;
+};
+
 const mapProduct = (productDoc) => {
   const product = productDoc?.toJSON ? productDoc.toJSON() : productDoc;
   if (!product) return null;
@@ -82,8 +96,8 @@ const mapProduct = (productDoc) => {
   return {
     ...product,
     id: String(product._id || product.id || ''),
-    imageUrl: product.imageUrl || product.image || '',
-    image_url: product.image_url || product.image || '',
+    imageUrl: normalizeImageUrl(product.imageUrl || product.image || ''),
+    image_url: normalizeImageUrl(product.image_url || product.image || ''),
     categoryId,
     originalPrice,
     price: discountedPrice,
