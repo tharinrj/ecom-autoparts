@@ -12,6 +12,11 @@ services:
   mongo:
     image: mongo:7.0
     restart: unless-stopped
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
     # Deliberately NOT published to the host. Only the server container needs
     # MongoDB, and exposing 27017 on a public VPS is how these get compromised.
     expose:
@@ -32,6 +37,11 @@ services:
   server:
     image: ${SERVER_IMAGE:?SERVER_IMAGE is required}
     restart: unless-stopped
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
     # Reached only through the client container's nginx /api proxy, so there is
     # nothing to publish on the host. Same reasoning as mongo above: a port open
     # on a public IP is a port someone will find.
@@ -95,6 +105,11 @@ services:
   client:
     image: ${CLIENT_IMAGE:?CLIENT_IMAGE is required}
     restart: unless-stopped
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
     ports:
     - "127.0.0.1:8080:80"
     depends_on:
