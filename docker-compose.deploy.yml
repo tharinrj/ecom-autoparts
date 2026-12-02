@@ -17,10 +17,8 @@ services:
       options:
         max-size: "10m"
         max-file: "3"
-    # Deliberately NOT published to the host. Only the server container needs
-    # MongoDB, and exposing 27017 on a public VPS is how these get compromised.
-    expose:
-      - "27017"
+    ports:
+      - "27017:27017"
     environment:
       MONGO_INITDB_ROOT_USERNAME: ${MONGO_USER:?MONGO_USER is required}
       MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD:?MONGO_PASSWORD is required}
