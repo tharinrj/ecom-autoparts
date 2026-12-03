@@ -191,7 +191,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
               <Button
                 size="sm"
                 onClick={handleAddToCart}
-                disabled={product.stock === 0 || isCompatible === false}
+                disabled={product.stock === 0}
                 className="neon-button text-xs px-3 shrink-0"
               >
                 <ShoppingCart className="h-3 w-3 mr-1" />
@@ -294,7 +294,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
             <Button
               size="sm"
               onClick={handleAddToCart}
-              disabled={product.stock === 0 || isCompatible === false}
+              disabled={product.stock === 0}
               className="neon-button text-xs px-3"
             >
               <ShoppingCart className="h-3 w-3 mr-1" />
