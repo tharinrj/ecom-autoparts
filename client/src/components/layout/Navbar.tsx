@@ -383,13 +383,6 @@ const Navbar: React.FC = () => {
                       Seller Portal
                     </Link>
                   </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  {/* <DropdownMenuItem asChild>
-                    <Link to="/auth/admin" className="flex items-center gap-2 text-muted-foreground">
-                      <Shield className="h-4 w-4" />
-                      Admin Portal
-                    </Link>
-                  </DropdownMenuItem> */}
                 </>
               )}
             </DropdownMenuContent>
