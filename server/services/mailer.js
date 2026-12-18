@@ -11,21 +11,17 @@ function createTransporter() {
   return nodemailer.createTransport(mailConfig.getMailConfig());
 }
 
-function logMail({ to, subject, text, html, reason }) {
-  console.log('[DEV_MAILER] Not sent (%s) – logging instead.', reason);
-  console.log('[DEV_MAILER] To:', to);
-  console.log('[DEV_MAILER] Subject:', subject);
-  if (text) console.log('[DEV_MAILER] Text:', text);
-  if (html) console.log('[DEV_MAILER] HTML:', html);
-}
+function logMailBody({ text, html }) {
+  const body = text || (html && html
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/<(head|script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, '')
+    .replace(/\s+/g, ' ')
+    .replace(/<br\b[^>]*>|<\/(?:p|div|li|h[1-6]|tr)\s*>/gi, '\n')
+    .replace(/<\/?[a-z](?:[^>'"]|"[^"]*"|'[^']*')*>|<!doctype[^>]*>/gi, '')
+    .replace(/[ \t]*\n[ \t]*/g, '\n')
+    .trim());
 
-// SMTP accepting a message is not the same as delivering it: a mistyped or non-existent
-// address is accepted here and bounces minutes later, out of band, where nothing reports
-// back to the app. Echo the plain-text body in dev so local testing never depends on the
-// recipient mailbox actually existing. The HTML part is skipped to keep the log readable.
-function logSentMail({ to, subject, text }) {
-  console.log('[DEV_MAILER] Sent to %s – %s', to, subject);
-  if (text) console.log('[DEV_MAILER] Text:', text);
+  if (body) console.log(body);
 }
 
 async function sendMail({ to, subject, text, html }) {
@@ -36,7 +32,7 @@ async function sendMail({ to, subject, text, html }) {
     if (isProd()) {
       throw new Error(mailConfig.describeMissing());
     }
-    logMail({ to, subject, text, html, reason: mailConfig.describeMissing() });
+    logMailBody({ text, html });
     return { delivered: false };
   }
 
@@ -54,13 +50,11 @@ async function sendMail({ to, subject, text, html }) {
     // for a code nobody could read. Outside production, fall back to the same log path we
     // use when SMTP is absent so the flow stays completable locally.
     if (isProd()) throw err;
-    logMail({ to, subject, text, html, reason: err.message });
+    logMailBody({ text, html });
     return { delivered: false };
   }
 
-  if (!isProd()) logSentMail({ to, subject, text });
-
-  console.log('[MAILER] Sent:', subject, 'to', to, 'id:');
+  if (!isProd()) logMailBody({ text, html });
   return { delivered: true };
 }
 

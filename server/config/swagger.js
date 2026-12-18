@@ -178,6 +178,50 @@ const options = {
           responses: { 201: { description: 'Product created' } }
         }
       },
+      '/api/products/{id}/reviews/summary': {
+        get: {
+          summary: 'Get AI-generated summary of product reviews (cached in DB, powered by Gemini)',
+          tags: ['Products'],
+          parameters: [
+            { in: 'path', name: 'id', required: true, schema: { type: 'string' } },
+            { in: 'query', name: 'refresh', schema: { type: 'boolean' }, description: 'Force regenerate summary' },
+            { in: 'query', name: 'autoGenerate', schema: { type: 'boolean' }, description: 'Generate automatically if not cached (default true)' }
+          ],
+          responses: {
+            200: { description: 'Review summary and rating distribution' },
+            400: { description: 'Invalid product ID' },
+            404: { description: 'Product not found' },
+            429: { description: 'Rate limit exceeded' },
+            502: { description: 'Upstream Gemini API error' },
+            503: { description: 'GEMINI_API_KEY is not configured' }
+          }
+        },
+        post: {
+          summary: 'Generate or refresh AI summary of product reviews using Gemini',
+          tags: ['Products'],
+          parameters: [{ in: 'path', name: 'id', required: true, schema: { type: 'string' } }],
+          requestBody: {
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  properties: {
+                    force: { type: 'boolean', default: true }
+                  }
+                }
+              }
+            }
+          },
+          responses: {
+            200: { description: 'Generated review summary' },
+            400: { description: 'Invalid product ID' },
+            404: { description: 'Product not found' },
+            429: { description: 'Rate limit exceeded' },
+            502: { description: 'Upstream Gemini API error' },
+            503: { description: 'GEMINI_API_KEY is not configured' }
+          }
+        }
+      },
 
       // ===========================
       // 5. VENDOR OFFERS

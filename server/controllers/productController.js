@@ -7,6 +7,7 @@ const VendorProduct = require('../models/vendorProduct');
 const mongoose = require('mongoose');
 const NotificationService = require('../services/notification.service');
 const User = require('../models/user');
+const reviewSummaryService = require('../services/reviewSummary.service');
 
 const escapeRegex = (str) => String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -890,6 +891,10 @@ exports.createProductReview = async (req, res) => {
       statusCode = 201;
     }
 
+    await reviewSummaryService
+      .invalidateProductReviewSummary(productId)
+      .catch((err) => console.warn('Review summary cache invalidation failed:', err.message));
+
     const hydrated = await Review.findById(savedReview._id)
       .populate('user', 'name email role status shopName commissionRate createdAt');
 
@@ -943,6 +948,10 @@ exports.updateProductReview = async (req, res) => {
     review.comment = typeof comment === 'string' && comment.trim() ? comment.trim() : undefined;
     await review.save();
 
+    await reviewSummaryService
+      .invalidateProductReviewSummary(productId)
+      .catch((err) => console.warn('Review summary cache invalidation failed:', err.message));
+
     const hydrated = await Review.findById(review._id)
       .populate('user', 'name email role status shopName commissionRate createdAt');
 
@@ -984,9 +993,66 @@ exports.deleteProductReview = async (req, res) => {
     }
 
     await review.deleteOne();
+    await reviewSummaryService
+      .invalidateProductReviewSummary(productId)
+      .catch((err) => console.warn('Review summary cache invalidation failed:', err.message));
     res.status(204).send();
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: 'Server error', error: err.message });
   }
+};
+
+async function handleReviewSummaryRequest(req, res, { forceRefresh, autoGenerate }) {
+  try {
+    const productId = req.params.id;
+    if (!mongoose.Types.ObjectId.isValid(productId)) {
+      return res.status(400).json({ success: false, message: 'Invalid product ID' });
+    }
+
+    const requester = getRequester(req);
+    const rateKey = requester.id ? `user:${requester.id}` : `ip:${req.ip || 'unknown'}`;
+
+    const summary = await reviewSummaryService.getProductReviewSummary({
+      productId,
+      requester,
+      forceRefresh,
+      autoGenerate,
+      rateKey,
+    });
+
+    return res.json(summary);
+  } catch (err) {
+    const statusCode = err?.statusCode || 500;
+    const message =
+      statusCode >= 500 && !err?.code
+        ? 'Failed to generate review summary'
+        : err?.message || 'Failed to generate review summary';
+
+    if (statusCode >= 500) {
+      if (err?.code) {
+        console.error(`Review summary error [${err.code}]: ${err.message}`);
+      } else {
+        console.error('Review summary error:', err);
+      }
+    }
+
+    return res.status(statusCode).json({
+      success: false,
+      code: err?.code || 'REVIEW_SUMMARY_ERROR',
+      message,
+      error: message,
+    });
+  }
+}
+
+exports.getProductReviewSummary = async (req, res) => {
+  const forceRefresh = req.query.refresh === 'true';
+  const autoGenerate = req.query.autoGenerate !== 'false';
+  return handleReviewSummaryRequest(req, res, { forceRefresh, autoGenerate });
+};
+
+exports.summarizeProductReviews = async (req, res) => {
+  const forceRefresh = req.body?.force !== false;
+  return handleReviewSummaryRequest(req, res, { forceRefresh, autoGenerate: true });
 };

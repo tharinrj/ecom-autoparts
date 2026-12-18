@@ -1,5 +1,22 @@
 const mongoose = require('mongoose');
 
+const reviewSummarySchema = new mongoose.Schema(
+  {
+    summary: { type: String },
+    sentiment: { type: String, enum: ['positive', 'mixed', 'negative', 'neutral'] },
+    pros: [{ type: String }],
+    cons: [{ type: String }],
+    fitmentNotes: [{ type: String }],
+    reviewCount: { type: Number },
+    commentCount: { type: Number },
+    averageRating: { type: Number },
+    reviewsHash: { type: String },
+    model: { type: String },
+    generatedAt: { type: Date },
+  },
+  { _id: false }
+);
+
 const productSchema = new mongoose.Schema({
   // 1. Basic Info
   name: { type: String, required: true, trim: true }, // e.g. "Bosch Ceramic Pads"
@@ -44,6 +61,12 @@ const productSchema = new mongoose.Schema({
   featured: {
     type: Boolean,
     default: false,
+  },
+
+  // 8. Cached AI review summary (generated on demand via Gemini)
+  reviewSummary: {
+    type: reviewSummarySchema,
+    select: false,
   },
 }, { timestamps: true });
 

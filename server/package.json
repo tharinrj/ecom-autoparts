@@ -10,7 +10,7 @@
     "seed:vehicles": "node scripts/seedVehicles.js",
     "seed:products": "node scripts/seedProducts.js",
     "seed:all": "node scripts/seedVehicles.js && node scripts/seedProducts.js",
-    "qa:regression": "node scripts/test-unit.js",
+    "qa:regression": "node scripts/test-unit.js && node scripts/test-review-summarizer.js",
     "migrate:r2": "node scripts/migrate-uploads-to-r2.js",
     "lint": "eslint ."
   },

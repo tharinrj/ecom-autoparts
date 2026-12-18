@@ -9,6 +9,8 @@ router.get('/', attachUserIfPresent, productController.getProducts);
 router.get('/admin/all', verifyToken, isSuperAdmin, productController.getSuperAdminProducts);
 router.get('/featured', productController.getFeaturedProducts);
 router.get('/categories', productController.getCategories);
+router.get('/:id/reviews/summary', attachUserIfPresent, productController.getProductReviewSummary);
+router.post('/:id/reviews/summary', attachUserIfPresent, productController.summarizeProductReviews);
 router.get('/:id/reviews', productController.getProductReviews);
 router.post('/:id/reviews', verifyToken, productController.createProductReview);
 router.put('/:id/reviews/:reviewId', verifyToken, productController.updateProductReview);

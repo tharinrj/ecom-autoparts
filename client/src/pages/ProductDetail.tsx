@@ -21,6 +21,7 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import Navbar from '@/components/layout/Navbar';
+import ReviewSummaryCard from '@/components/products/ReviewSummaryCard';
 import { useStore } from '@/store/useStore';
 import { useAuth } from '@/hooks/useAuth';
 import { api, ApiProduct, ApiReview } from '@/lib/api';
@@ -491,6 +492,11 @@ const ProductDetail: React.FC = () => {
             <MessageSquare className="h-6 w-6 text-primary" />
             Customer Reviews
           </h2>
+
+          <ReviewSummaryCard
+            productId={product.id || product._id || ''}
+            reviews={reviews}
+          />
 
           {/* Write Review */}
           {user && (

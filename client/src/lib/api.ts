@@ -337,6 +337,25 @@ export interface ApiReview {
   user?: ApiUser;
 }
 
+export interface ApiReviewSummary {
+  productId: string;
+  available: boolean;
+  status: 'ready' | 'no_reviews' | 'ratings_only' | 'not_generated';
+  cached: boolean;
+  stale: boolean;
+  summary: string | null;
+  sentiment: 'positive' | 'mixed' | 'negative' | 'neutral';
+  pros: string[];
+  cons: string[];
+  fitmentNotes: string[];
+  reviewCount: number;
+  commentCount: number;
+  averageRating: number;
+  ratingDistribution: Record<'5' | '4' | '3' | '2' | '1', number>;
+  model: string | null;
+  generatedAt: string | null;
+}
+
 export interface PaginatedResponse<T> {
   data: T[];
   total: number;
@@ -661,7 +680,10 @@ class ApiClient {
         ...options,
         headers,
       });
-    } catch {
+    } catch (err) {
+      if (options.signal?.aborted) {
+        throw err;
+      }
       throw new Error(
         'Cannot reach the API.'
       );
@@ -1966,6 +1988,31 @@ class ApiClient {
 
   async getProductReviews(productId: string): Promise<ApiReview[]> {
     return this.request<ApiReview[]>(`/products/${productId}/reviews`);
+  }
+
+  async getProductReviewSummary(
+    productId: string,
+    options?: { refresh?: boolean; autoGenerate?: boolean; signal?: AbortSignal }
+  ): Promise<ApiReviewSummary> {
+    const params = new URLSearchParams();
+    if (options?.refresh) params.set('refresh', 'true');
+    if (options?.autoGenerate === false) params.set('autoGenerate', 'false');
+    const query = params.toString();
+    return this.request<ApiReviewSummary>(
+      `/products/${productId}/reviews/summary${query ? `?${query}` : ''}`,
+      { signal: options?.signal }
+    );
+  }
+
+  async generateProductReviewSummary(
+    productId: string,
+    options?: { force?: boolean; signal?: AbortSignal }
+  ): Promise<ApiReviewSummary> {
+    return this.request<ApiReviewSummary>(`/products/${productId}/reviews/summary`, {
+      method: 'POST',
+      body: JSON.stringify({ force: options?.force ?? true }),
+      signal: options?.signal,
+    });
   }
 
   async createReview(productId: string, data: { rating: number; comment?: string }): Promise<ApiReview> {

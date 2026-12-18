@@ -1,6 +1,7 @@
 const SubOrder = require('../models/subOrder.model');
 const Refund = require('../models/refund.model');
 const User = require('../models/user');
+const geminiService = require('../services/gemini.service');
 
 // Helper to calculate date ranges
 const getStartDate = (range) => {
@@ -229,21 +230,7 @@ exports.askAnalyticsAI = async (req, res) => {
             return res.status(400).json({ success: false, message: 'Invalid analyticsData. It must be a valid JSON object.' });
         }
 
-        // 2. Validate Gemini API Key
-        const apiKey = process.env.GEMINI_API_KEY;
-        if (!apiKey) {
-            console.error('GEMINI_API_KEY is missing from environment.');
-            return res.status(502).json({ error: 'AI assistant is temporarily unavailable.' });
-        }
-
-        // 3. Prepare Gemini API Call fallback chain
-        const modelsToTry = [
-            process.env.GEMINI_MODEL,
-            'gemini-flash-latest',
-            'gemini-2.0-flash',
-            'gemini-2.5-flash',
-            'gemini-3.5-flash'
-        ].filter(Boolean);
+        // 2. Build system and user prompts for Gemini AI
 
         const systemPrompt = `You are an analytics assistant embedded in the AutoMatrix SuperAdmin dashboard. 
 You answer questions ONLY using the JSON analytics data provided in the user message for 
@@ -265,65 +252,11 @@ Analytics data (JSON): ${JSON.stringify(analyticsData)}
 
 Question: ${question}`;
 
-        let response;
-        let lastErrorText = '';
-
-        for (const modelName of modelsToTry) {
-            try {
-                const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`;
-                
-                response = await fetch(url, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({
-                        contents: [
-                            {
-                                parts: [
-                                    {
-                                        text: userMessage
-                                    }
-                                ]
-                            }
-                        ],
-                        systemInstruction: {
-                            parts: [
-                                {
-                                    text: systemPrompt
-                                }
-                            ]
-                        },
-                        generationConfig: {
-                            maxOutputTokens: 1024
-                        }
-                    })
-                });
-
-                if (response.ok) {
-                    break;
-                } else {
-                    const errBody = await response.text();
-                    lastErrorText = `Model ${modelName} failed with status ${response.status}: ${errBody}`;
-                    console.warn(`[Fallback Warning] ${lastErrorText}`);
-                }
-            } catch (fetchErr) {
-                lastErrorText = `Fetch to ${modelName} failed: ${fetchErr.message}`;
-                console.warn(`[Fallback Warning] ${lastErrorText}`);
-            }
-        }
-
-        if (!response || !response.ok) {
-            throw new Error(`All Gemini models in fallback chain failed. Last error: ${lastErrorText}`);
-        }
-
-        const resData = await response.json();
-        const answerText = resData.candidates?.[0]?.content?.parts?.[0]?.text;
-        
-        if (!answerText) {
-            console.error('Invalid content in Gemini response structure:', JSON.stringify(resData));
-            throw new Error('Could not parse text response from Gemini API response candidates');
-        }
+        const { text: answerText } = await geminiService.generateContent({
+            prompt: userMessage,
+            systemInstruction: systemPrompt,
+            maxOutputTokens: 1024,
+        });
 
         return res.json({ answer: answerText });
 
